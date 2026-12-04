@@ -1,0 +1,876 @@
+basePath: /api
+definitions:
+  domain.BookingResponse:
+    properties:
+      booking_code:
+        example: BK20261204-A1B2C3
+        type: string
+      booking_status:
+        example: pending
+        type: string
+      created_at:
+        example: "2026-12-04 17:00:00"
+        type: string
+      end_date:
+        example: "2026-12-12"
+        type: string
+      expires_at:
+        example: "2026-12-04 17:30:00"
+        type: string
+      id:
+        example: 1
+        type: integer
+      product_id:
+        example: 1
+        type: integer
+      product_name:
+        example: Sony A7 III
+        type: string
+      start_date:
+        example: "2026-12-10"
+        type: string
+      total_days:
+        example: 3
+        type: integer
+      total_price:
+        example: 750000
+        type: number
+    type: object
+  domain.CreateBookingRequest:
+    properties:
+      end_date:
+        example: "2026-12-12"
+        type: string
+      product_id:
+        example: 1
+        type: integer
+      start_date:
+        example: "2026-12-10"
+        type: string
+    required:
+    - end_date
+    - product_id
+    - start_date
+    type: object
+  domain.CreateProductRequest:
+    properties:
+      description:
+        example: Kamera mirrorless full frame
+        type: string
+      name:
+        example: Sony A7 III
+        maxLength: 100
+        type: string
+      package:
+        example: Body + lensa 28-70mm + 2 baterai
+        maxLength: 255
+        type: string
+      rate:
+        example: 250000
+        type: integer
+    required:
+    - name
+    - rate
+    type: object
+  domain.LoginRequest:
+    properties:
+      email:
+        example: budi@example.com
+        type: string
+      password:
+        example: password123
+        type: string
+    required:
+    - email
+    - password
+    type: object
+  domain.LoginResponse:
+    properties:
+      token:
+        example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+        type: string
+    type: object
+  domain.MessageResponse:
+    properties:
+      message:
+        example: pesan error
+        type: string
+    type: object
+  domain.PayRequest:
+    properties:
+      payment_method:
+        enum:
+        - wallet
+        - transfer
+        example: wallet
+        type: string
+    required:
+    - payment_method
+    type: object
+  domain.PaymentResponse:
+    properties:
+      amount:
+        example: 750000
+        type: number
+      booking_code:
+        example: BK20261204-A1B2C3
+        type: string
+      booking_id:
+        example: 1
+        type: integer
+      id:
+        example: 1
+        type: integer
+      paid_at:
+        example: "2026-12-04 17:05:00"
+        type: string
+      payment_method:
+        example: wallet
+        type: string
+      payment_status:
+        example: paid
+        type: string
+    type: object
+  domain.ProductResponse:
+    properties:
+      description:
+        example: Kamera mirrorless full frame
+        type: string
+      id:
+        example: 1
+        type: integer
+      name:
+        example: Sony A7 III
+        type: string
+      package:
+        example: Body + lensa 28-70mm + 2 baterai
+        type: string
+      rate:
+        example: 250000
+        type: integer
+      status:
+        example: true
+        type: boolean
+    type: object
+  domain.RegisterRequest:
+    properties:
+      email:
+        example: budi@example.com
+        maxLength: 100
+        type: string
+      full_name:
+        example: Budi Santoso
+        maxLength: 100
+        type: string
+      password:
+        description: max=72 karena bcrypt hanya memakai 72 byte pertama password
+        example: password123
+        maxLength: 72
+        minLength: 8
+        type: string
+    required:
+    - email
+    - full_name
+    - password
+    type: object
+  domain.RevenueResponse:
+    properties:
+      total_revenue:
+        example: 7500000
+        type: number
+      total_transactions:
+        example: 12
+        type: integer
+    type: object
+  domain.SuccessResponse:
+    properties:
+      data: {}
+      message:
+        example: berhasil
+        type: string
+    type: object
+  domain.TopUpRequest:
+    properties:
+      amount:
+        example: 500000
+        maximum: 10000000
+        type: number
+    required:
+    - amount
+    type: object
+  domain.UpdateProductStatusRequest:
+    properties:
+      status:
+        example: true
+        type: boolean
+    required:
+    - status
+    type: object
+  domain.UpdateProfileRequest:
+    properties:
+      full_name:
+        example: Budi Santoso Baru
+        maxLength: 100
+        type: string
+      password:
+        example: passwordbaru123
+        maxLength: 72
+        minLength: 8
+        type: string
+    required:
+    - full_name
+    type: object
+  domain.UserCountResponse:
+    properties:
+      total_users:
+        example: 25
+        type: integer
+    type: object
+  domain.UserResponse:
+    properties:
+      email:
+        example: budi@example.com
+        type: string
+      full_name:
+        example: Budi Santoso
+        type: string
+      id:
+        example: 2
+        type: integer
+      role:
+        example: user
+        type: string
+      wallet:
+        example: 0
+        type: number
+    type: object
+info:
+  contact: {}
+  description: REST API untuk aplikasi rental kamera
+  title: Camera Rental API
+  version: "1.0"
+paths:
+  /admin/products:
+    post:
+      consumes:
+      - application/json
+      description: Menambah produk baru. Produk baru otomatis available (status true).
+        rate = harga sewa per hari.
+      parameters:
+      - description: Data produk
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/domain.CreateProductRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/domain.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.ProductResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+      security:
+      - BearerAuth: []
+      summary: Tambah produk (admin)
+      tags:
+      - admin
+  /admin/products/{id}/status:
+    put:
+      consumes:
+      - application/json
+      description: true = available (mis. kamera sudah dikembalikan), false = unavailable
+        (rusak / hilang). Saat pembayaran berhasil, status otomatis menjadi false.
+      parameters:
+      - description: Product ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Status baru
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/domain.UpdateProductStatusRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/domain.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.ProductResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+      security:
+      - BearerAuth: []
+      summary: Ubah status produk (admin)
+      tags:
+      - admin
+  /admin/revenue:
+    get:
+      description: Total nominal semua pembayaran berhasil (wallet + transfer) beserta
+        jumlah transaksinya.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/domain.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.RevenueResponse'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+      security:
+      - BearerAuth: []
+      summary: Total revenue (admin)
+      tags:
+      - admin
+  /admin/users/count:
+    get:
+      description: Menghitung jumlah akun dengan role user (admin tidak dihitung).
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/domain.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.UserCountResponse'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+      security:
+      - BearerAuth: []
+      summary: Jumlah user (admin)
+      tags:
+      - admin
+  /bookings:
+    get:
+      description: |-
+        Menampilkan semua booking milik user yang login, terbaru di atas.
+        Booking pending yang melewati expires_at baru berubah menjadi expired saat endpoint bayar dipanggil.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/domain.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/domain.BookingResponse'
+                  type: array
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+      security:
+      - BearerAuth: []
+      summary: Histori booking saya
+      tags:
+      - bookings
+    post:
+      consumes:
+      - application/json
+      description: |-
+        Memilih produk dan tanggal sewa (format YYYY-MM-DD, inklusif: 10 s/d 12 = 3 hari, maksimal 30 hari). total_price = rate x jumlah hari.
+        Booking berstatus pending dan harus dibayar sebelum expires_at. Status produk belum berubah sampai pembayaran berhasil.
+      parameters:
+      - description: Produk dan tanggal sewa
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/domain.CreateBookingRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/domain.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.BookingResponse'
+              type: object
+        "400":
+          description: format/rentang tanggal salah
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+        "404":
+          description: produk tidak ditemukan
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+        "409":
+          description: produk sedang tidak tersedia
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+      security:
+      - BearerAuth: []
+      summary: Buat booking
+      tags:
+      - bookings
+  /bookings/{id}/pay:
+    post:
+      consumes:
+      - application/json
+      description: |-
+        payment_method "wallet" memotong saldo wallet. "transfer" mensimulasikan payment gateway yang selalu sukses (belum ada integrasi pihak ketiga), saldo tidak berubah.
+        Gagal bila booking expired (status booking berubah menjadi expired), saldo kurang, atau produk sudah tidak tersedia; data payment tidak disimpan.
+        Bila berhasil: payment tercatat, booking menjadi paid, dan produk menjadi unavailable.
+      parameters:
+      - description: Booking ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Metode pembayaran
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/domain.PayRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/domain.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.PaymentResponse'
+              type: object
+        "400":
+          description: booking expired / saldo tidak cukup / input salah
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+        "404":
+          description: booking tidak ditemukan
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+        "409":
+          description: booking sudah dibayar / produk tidak tersedia
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+      security:
+      - BearerAuth: []
+      summary: Bayar booking
+      tags:
+      - bookings
+  /products:
+    get:
+      description: Menampilkan semua produk beserta status (true = available, false
+        = disewa/rusak/hilang). Bisa diakses user dan admin.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/domain.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/domain.ProductResponse'
+                  type: array
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+      security:
+      - BearerAuth: []
+      summary: Daftar produk
+      tags:
+      - products
+  /products/{id}:
+    get:
+      description: Menampilkan satu produk berdasarkan id. Bisa diakses user dan admin.
+      parameters:
+      - description: Product ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/domain.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.ProductResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+      security:
+      - BearerAuth: []
+      summary: Detail produk
+      tags:
+      - products
+  /users/login:
+    post:
+      consumes:
+      - application/json
+      description: 'Login dengan email dan password. Token yang didapat dipakai di
+        header Authorization (format: Bearer <token>) dan berlaku 24 jam.'
+      parameters:
+      - description: Email dan password
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/domain.LoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/domain.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.LoginResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+      summary: Login
+      tags:
+      - users
+  /users/me:
+    delete:
+      description: |-
+        Menghapus akun user yang sedang login. Ditolak (409) bila akun sudah memiliki histori booking, supaya data transaksi dan revenue tetap utuh.
+        Akun admin tidak bisa dihapus (403). Setelah akun terhapus, token lama tidak bisa dipakai lagi untuk mengakses data akun (404).
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+        "403":
+          description: akun admin
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+        "404":
+          description: akun sudah tidak ada
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+        "409":
+          description: sudah memiliki histori booking
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+      security:
+      - BearerAuth: []
+      summary: Hapus akun sendiri
+      tags:
+      - users
+    get:
+      description: Mengambil data user (termasuk saldo wallet) berdasarkan token JWT
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/domain.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.UserResponse'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+      security:
+      - BearerAuth: []
+      summary: Profil user yang sedang login
+      tags:
+      - users
+    put:
+      consumes:
+      - application/json
+      description: Mengganti nama lengkap. Password ikut diganti kalau diisi (minimal
+        8 karakter); kosongkan kalau tidak ingin mengganti. Email tidak bisa diubah.
+      parameters:
+      - description: Data profil baru
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/domain.UpdateProfileRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/domain.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.UserResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+      security:
+      - BearerAuth: []
+      summary: Ubah profil
+      tags:
+      - users
+  /users/register:
+    post:
+      consumes:
+      - application/json
+      description: Membuat akun dengan role user dan wallet 0. Setelah berhasil, email
+        notifikasi dikirim lewat Gmail di background (kalau email gagal, register
+        tetap berhasil).
+      parameters:
+      - description: Data register
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/domain.RegisterRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/domain.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.UserResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+      summary: Register user baru
+      tags:
+      - users
+  /users/topup:
+    post:
+      consumes:
+      - application/json
+      description: Menambah saldo wallet (simulasi, langsung masuk tanpa payment gateway).
+        Maksimal Rp10.000.000 per transaksi.
+      parameters:
+      - description: Nominal top up
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/domain.TopUpRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/domain.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.UserResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/domain.MessageResponse'
+      security:
+      - BearerAuth: []
+      summary: Top up wallet
+      tags:
+      - users
+securityDefinitions:
+  BearerAuth:
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"
